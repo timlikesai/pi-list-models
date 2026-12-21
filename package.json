@@ -1,0 +1,42 @@
+{
+  "name": "pi-list-models",
+  "version": "0.1.0",
+  "keywords": ["pi-package", "pi-extension", "pi", "extension", "models", "subagent"],
+  "description": "Show an agent the models and providers it can actually use — with per-model thinking levels, configured defaults, and the session's scoped set — so subagent spawns stop guessing provider, model, and thinking.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Tim Burke <timothy.e.burke@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/timlikesai/pi-list-models.git"
+  },
+  "homepage": "https://github.com/timlikesai/pi-list-models#readme",
+  "bugs": "https://github.com/timlikesai/pi-list-models/issues",
+  "pi": {
+    "extensions": ["./extensions/list-models.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "files": [
+    "extensions/list-models.ts",
+    "extensions/list-models-core.ts",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test extensions/list-models-core.test.ts extensions/list-models.test.ts",
+    "check:pack": "node scripts/check-pack.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

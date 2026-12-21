@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+# Serialize publishes and never cancel an in-flight one.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish to npm
+    if: github.repository == 'timlikesai/pi-list-models'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing; provenance is automatic
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+      - name: Verify tag matches package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')
+          if [ "${TAG}" != "v${version}" ]; then
+            echo "::error::Tag ${TAG} does not match package.json version ${version} (expected v${version})." >&2
+            exit 1
+          fi
+      - name: Run tests
+        run: npm test
+      - name: Verify package contents
+        run: npm run check:pack
+      - name: Check npm publication state
+        id: npm_state
+        env:
+          PACKAGE: pi-list-models
+        run: |
+          set -euo pipefail
+          version=$(node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')
+          if npm view "${PACKAGE}@${version}" version >/dev/null 2>&1; then
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            echo "::notice::${PACKAGE}@${version} is already published; skipping publish."
+          elif ! npm view "${PACKAGE}" version >/dev/null 2>&1; then
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            echo "::notice::${PACKAGE} is not on npm yet; skipping automated publish. Complete the manual first publish and Trusted Publisher setup (see README)."
+          else
+            echo "skip=false" >> "${GITHUB_OUTPUT}"
+          fi
+      - name: Publish to npm
+        if: steps.npm_state.outputs.skip != 'true'
+        run: npm publish
